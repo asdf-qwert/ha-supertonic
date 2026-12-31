@@ -1,0 +1,21 @@
+configuration:
+  language:
+    name: "Výchozí jazyk"
+    description: "Kód jazyka pro požadavky bez jazykové předvolby. V Assist vyber hlas pro konkrétní jazyk."
+  voice:
+    name: "Výchozí hlas"
+    description: "Použije se, když klient Wyoming neurčí hlas. F1 až F5 a M1 až M5."
+  steps:
+    name: "Kroky syntézy"
+    description: "2 až 10. Vyšší počet může zlepšit kvalitu za cenu delšího výpočtu."
+  speed:
+    name: "Rychlost řeči"
+    description: "0,7 až 1,4. Hodnota 1 odpovídá běžnému tempu."
+  threads:
+    name: "Vlákna procesoru"
+    description: "1 až 4. Při souběhu s dalšími službami začni s jedním nebo dvěma vlákny."
+  czech_numbers:
+    name: "Česká čísla a jednotky"
+    description: "V české řeči převede čísla, teploty, procenta a vybrané jednotky na slova. Text v Assist zůstane stejný."
+network:
+  10209/tcp: "Wyoming bez ověřování. Pro Assist ponech port vypnutý."

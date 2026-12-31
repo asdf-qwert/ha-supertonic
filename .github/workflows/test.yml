@@ -1,0 +1,38 @@
+name: Check app
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check metadata, voices, discovery and Czech readings
+        run: |
+          python -m pip install -r supertonic/requirements.txt pyyaml
+          python -m unittest discover -s tests -v
+          python -c "import yaml,json; print(json.dumps(yaml.safe_load(open('supertonic/config.yaml'))['options']))" > "$RUNNER_TEMP/options.json"
+      - name: Build locally without pushing an image
+        run: docker build --pull -t speech-test ./supertonic
+      - name: Synthesize offline through a Wyoming client
+        run: |
+          docker run -d --name speech --network none \
+            -v "$RUNNER_TEMP/options.json:/data/options.json:ro" \
+            -v "$PWD/tests:/tests:ro" speech-test
+          trap 'docker logs speech; docker rm -f speech' EXIT
+          for i in $(seq 1 60); do
+            if docker exec speech python -c "import socket; socket.create_connection(('127.0.0.1',10209),1).close()"; then break; fi
+            sleep 2
+          done
+          docker exec speech python /tests/smoke.py --container

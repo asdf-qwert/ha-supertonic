@@ -1,0 +1,21 @@
+configuration:
+  language:
+    name: "Default language"
+    description: "Fallback language code when a client supplies no language or localized voice."
+  voice:
+    name: "Default voice"
+    description: "Used for requests without a voice selection. Choose F1 to F5 or M1 to M5."
+  steps:
+    name: "Synthesis steps"
+    description: "2 to 10. More steps may improve quality at the cost of processing time."
+  speed:
+    name: "Speech speed"
+    description: "0.7 to 1.4. Use 1 for normal speed."
+  threads:
+    name: "CPU threads"
+    description: "1 to 4. Start with one or two on a shared server."
+  czech_numbers:
+    name: "Czech numbers and units"
+    description: "Read numbers and selected units as Czech words for Czech speech. Assist text stays unchanged."
+network:
+  10209/tcp: "Unauthenticated Wyoming. Keep this port disabled for Assist."
