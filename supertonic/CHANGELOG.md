@@ -1,3 +1,8 @@
+# 1.1.1
+
+- Register Wyoming using a one-shot helper that can reach the Supervisor socket after the speech process drops privileges.
+- Add an offline container check with a restricted Unix socket.
+
 # 1.1.0
 
 - Package the local Czech prototype for installation as a Home Assistant app repository.

@@ -4,6 +4,8 @@ import json
 import logging
 import os
 import signal
+import subprocess
+import sys
 from functools import partial
 from pathlib import Path
 
@@ -13,10 +15,9 @@ from wyoming.info import Attribution, Describe, Info, TtsProgram, TtsVoice
 from wyoming.server import AsyncEventHandler, AsyncServer
 from wyoming.tts import Synthesize
 
-from discovery import register
+from discovery import PORT
 from spoken import spoken
 
-PORT = 10209
 LANGUAGES = "cs en sk de pl fr es it pt nl ar bg da el et fi hi hr hu id ja ko lt lv ro ru sl sv tr uk vi".split()
 VOICES = "F1 F2 F3 F4 F5 M1 M2 M3 M4 M5".split()
 META = dict(installed=True, version="3", attribution=Attribution(
@@ -99,7 +100,7 @@ class Handler(AsyncEventHandler):
         return False
 
 
-async def serve(engine):
+async def serve(engine, helper):
     listener = AsyncServer.from_uri(f"tcp://0.0.0.0:{PORT}")
     await listener.start(partial(Handler, engine))
     logging.info("Wyoming ready on port %d", PORT)
@@ -108,7 +109,10 @@ async def serve(engine):
     for sig in (signal.SIGTERM, signal.SIGINT):
         loop.add_signal_handler(sig, stopped.set)
     try:
-        await asyncio.to_thread(register, PORT)
+        if helper is not None:
+            await asyncio.to_thread(helper.communicate, input=b"1")
+            if helper.returncode:
+                logging.warning("Discovery failed, Wyoming remains available")
         await stopped.wait()
     finally:
         await listener.stop()
@@ -118,12 +122,20 @@ def main():
     logging.basicConfig(level=logging.INFO)
     opts = json.loads(Path("/data/options.json").read_text(encoding="utf-8"))
     resolve(None, opts)
+    helper = None
+    if os.environ.get("SUPERVISOR_TOKEN"):
+        # The Supervisor socket may only be accessible to the initial UID.
+        helper = subprocess.Popen(
+            [sys.executable, "-I", str(Path(__file__).with_name("discovery.py"))],
+            stdin=subprocess.PIPE, close_fds=True)
+    for key in ("SUPERVISOR_TOKEN", "SUPERVISOR_SOCKET", "HASSIO_TOKEN"):
+        os.environ.pop(key, None)
     if os.getuid() == 0:
         os.setgroups([])
         os.setgid(65534)
         os.setuid(65534)
         os.environ["HOME"] = "/tmp"
-    asyncio.run(serve(Engine(Path("/app/model"), opts)))
+    asyncio.run(serve(Engine(Path("/app/model"), opts), helper))
 
 
 if __name__ == "__main__":

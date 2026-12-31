@@ -25,6 +25,11 @@ jobs:
           python -c "import yaml,json; print(json.dumps(yaml.safe_load(open('supertonic/config.yaml'))['options']))" > "$RUNNER_TEMP/options.json"
       - name: Build locally without pushing an image
         run: docker build --pull -t speech-test ./supertonic
+      - name: Check discovery with a restricted Supervisor socket
+        run: |
+          docker run --rm --network none \
+            -v "$RUNNER_TEMP/options.json:/data/options.json:ro" \
+            -v "$PWD/tests:/tests:ro" speech-test python /tests/socket_smoke.py
       - name: Synthesize offline through a Wyoming client
         run: |
           docker run -d --name speech --network none \

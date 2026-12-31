@@ -4,7 +4,10 @@ import json
 import logging
 import os
 import socket
+import sys
 import time
+
+PORT = 10209
 
 
 class UnixConnection(http.client.HTTPConnection):
@@ -44,3 +47,11 @@ def register(port):
             conn.close()
     logging.warning("Use the Wyoming integration with %s", uri)
     return False
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    # The unprivileged process can only signal readiness. No URLs or data
+    # from Wyoming clients are accepted by this helper.
+    if sys.stdin.buffer.read(1) == b"1":
+        sys.exit(0 if register(PORT) else 1)
